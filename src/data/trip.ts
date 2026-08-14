@@ -140,7 +140,7 @@ export const places: Place[] = [
     day: "thu",
     sequence: 3.5,
     duration: "10 MIN",
-    description: "One thing off the list without adding another subway ride.",
+    description: "One thing off the list without adding another trip across town.",
     why: "Because efficient dessert is still dessert.",
     conciergeNote: "Follow the mango, then return to the route.",
     mapsQuery: "Ayada Thai Chelsea Market New York",

@@ -56,7 +56,9 @@ Completion is stored only in the visitor’s browser under the `new-york-0913-ex
 
 ## PWA assets
 
-The manifest is `public/manifest.webmanifest`. App icons are `public/icon.png` and `public/apple-touch-icon.png`; the social preview is `public/og.png`. Replace those committed files directly when updating the artwork. Increment the cache name in `public/sw.js` after changing core assets.
+The manifest is `public/manifest.webmanifest`. App icons are `public/icon.png` and `public/apple-touch-icon.png`; the social preview is `public/og.png`. Replace those committed files directly when updating the artwork.
+
+`npm run build` discovers the generated Vite bundles and writes a content-versioned `dist/sw.js`. The worker precaches the application shell, serves cached shell files offline, checks navigations against the network first, and removes superseded app caches after a new version installs. Do not edit the generated worker directly.
 
 ## Deployment
 

@@ -92,8 +92,10 @@ export function FieldGuide() {
     if (preview && /^2026-\d{2}-\d{2}$/.test(preview)) {
       queueMicrotask(() => setEffectiveDate(preview));
     }
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    if ("serviceWorker" in navigator && import.meta.env.PROD) {
+      navigator.serviceWorker
+        .register("/sw.js", { updateViaCache: "none" })
+        .catch(() => undefined);
     }
   }, []);
 
@@ -424,9 +426,9 @@ function DayTimeline({
             </button>
           </article>
           {day === "thu" && place.id === "high-line" && <RouteConnector label="WALK SOUTH" type="walk" />}
-          {day === "fri" && place.id === "nypl" && <RouteConnector label="MIDTOWN → BROOKLYN" type="transit" />}
+          {day === "fri" && place.id === "nypl" && <RouteConnector label="MIDTOWN → DUMBO" type="car" />}
           {day === "fri" && place.id === "brooklyn-bridge" && <RouteConnector label="BACK IN MANHATTAN" type="walk" />}
-          {day === "fri" && place.id === "eileens" && <RouteConnector label="DOWNTOWN → CHELSEA" type="transit" />}
+          {day === "fri" && place.id === "eileens" && <RouteConnector label="NOLITA → CHELSEA" type="car" />}
         </div>
       ))}
       {day === "thu" && <EndCard title="NO MORE ASSIGNMENTS." subtitle="Stay out. Or ignore this app." />}
@@ -435,8 +437,8 @@ function DayTimeline({
   );
 }
 
-function RouteConnector({ label, type }: { label: string; type: "walk" | "transit" }) {
-  return <div className={`route-connector ${type}`}><span>{type === "transit" ? "NEXT MOVE · SUBWAY" : "ON FOOT"}</span><strong>{label}</strong><i>↓</i></div>;
+function RouteConnector({ label, type }: { label: string; type: "walk" | "car" }) {
+  return <div className={`route-connector ${type}`}><span>{type === "car" ? "CAR SERVICE / UBER" : "ON FOOT"}</span><strong>{label}</strong><i>↓</i></div>;
 }
 
 function EndCard({ title, subtitle }: { title: string; subtitle: string }) {
@@ -490,7 +492,7 @@ function MiniPlan({ lines, closing }: { lines: string[]; closing: string }) {
   return <div className="mini-plan">{lines.map((line, index) => <div key={line}><span>{String(index + 1).padStart(2, "0")}</span>{line}</div>)}<p>{closing}</p></div>;
 }
 
-type Segment = { day: "thu" | "fri"; type: "walk" | "transit"; x1: number; y1: number; x2: number; y2: number };
+type Segment = { day: "thu" | "fri"; type: "walk" | "car"; x1: number; y1: number; x2: number; y2: number };
 
 const segments: Segment[] = [
   { day: "thu", type: "walk", x1: 45, y1: 33, x2: 37, y2: 38 },
@@ -498,13 +500,13 @@ const segments: Segment[] = [
   { day: "thu", type: "walk", x1: 36, y1: 43, x2: 37, y2: 48 },
   { day: "thu", type: "walk", x1: 37, y1: 48, x2: 42, y2: 54 },
   { day: "thu", type: "walk", x1: 42, y1: 54, x2: 48, y2: 57 },
-  { day: "fri", type: "transit", x1: 58, y1: 22, x2: 78, y2: 69 },
+  { day: "fri", type: "car", x1: 58, y1: 22, x2: 78, y2: 69 },
   { day: "fri", type: "walk", x1: 78, y1: 69, x2: 66, y2: 66 },
   { day: "fri", type: "walk", x1: 66, y1: 66, x2: 53, y2: 86 },
   { day: "fri", type: "walk", x1: 53, y1: 86, x2: 54, y2: 74 },
   { day: "fri", type: "walk", x1: 54, y1: 74, x2: 48, y2: 62 },
   { day: "fri", type: "walk", x1: 48, y1: 62, x2: 55, y2: 62 },
-  { day: "fri", type: "transit", x1: 55, y1: 62, x2: 42, y2: 39 },
+  { day: "fri", type: "car", x1: 55, y1: 62, x2: 42, y2: 39 },
 ];
 
 function MapView({
@@ -524,7 +526,7 @@ function MapView({
   const visibleSegments = segments.filter((segment) => filter === "all" || segment.day === filter);
   return (
     <section className="map-view">
-      <div className="map-heading"><span className="eyebrow">ART + ORIENTATION</span><h1>THE<br />CITY</h1><p>Solid is walking. Dashed is the subway doing its job.</p></div>
+      <div className="map-heading"><span className="eyebrow">ART + ORIENTATION</span><h1>THE<br />CITY</h1><p>Solid is walking. Dashed is a quick car service jump.</p></div>
       <div className="map-filters" role="group" aria-label="Filter map by day">
         {(["all", "thu", "fri", "sat", "sun"] as const).map((key) => <button key={key} onClick={() => setFilter(key)} className={filter === key ? "active" : ""}>{key.toUpperCase()}</button>)}
       </div>
@@ -551,7 +553,7 @@ function MapView({
         {filter === "sat" && <div className="map-empty"><strong>PRIVATE PLANS</strong><span>New York will wait.</span></div>}
         {filter === "sun" && <div className="map-empty"><strong>LAST MORNING</strong><span>CHELSEA BASE → DEPARTURE</span></div>}
       </div>
-      <div className="map-legend"><span><i className="solid" /> WALKING ROUTE</span><span><i className="dashed" /> TRANSIT JUMP</span></div>
+      <div className="map-legend"><span><i className="solid" /> WALKING ROUTE</span><span><i className="dashed" /> CAR SERVICE / UBER</span></div>
     </section>
   );
 }

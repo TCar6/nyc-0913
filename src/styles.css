@@ -138,11 +138,11 @@ address { font-style: normal; }
 .quest-label { display: block; margin-bottom: 13px; color: var(--accent); font: 600 8px/1 var(--font-geist-mono), monospace; letter-spacing: .2em; }
 .route-connector { min-height: 125px; padding: 25px var(--page-pad) 24px 77px; display: grid; align-items: end; grid-template-columns: 1fr auto; position: relative; overflow: hidden; }
 .route-connector::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--page-pad) + 15px); border-left: 1px solid var(--accent); opacity: .38; }
-.route-connector.transit::before { border-left-style: dashed; }
+.route-connector.car::before { border-left-style: dashed; }
 .route-connector span { grid-column: 1/-1; color: var(--muted); font: 550 8px/1 var(--font-geist-mono), monospace; letter-spacing: .15em; }
 .route-connector strong { font: 560 11px/1.2 var(--font-geist-mono), monospace; letter-spacing: .12em; }
 .route-connector i { color: var(--accent); font-style: normal; }
-.route-connector.transit { background: rgba(255,255,255,.02); }
+.route-connector.car { background: rgba(255,255,255,.02); }
 .end-card { margin: 34px var(--page-pad) 44px; padding: 29px 25px 34px; min-height: 245px; background: #d9d5cc; color: #0b0b0a; display: flex; flex-direction: column; }
 .end-card > span { font: 650 8px/1 var(--font-geist-mono), monospace; letter-spacing: .17em; }
 .end-card h2 { margin: auto 0 17px; font-size: 34px; line-height: .95; letter-spacing: -.055em; font-weight: 500; }
@@ -206,7 +206,7 @@ address { font-style: normal; }
 .land.brooklyn { width: 42%; height: 41%; right: -9%; bottom: -6%; transform: rotate(-11deg); clip-path: polygon(20% 0,100% 8%,100% 100%,0 100%,0 36%); }.land.brooklyn span { position:absolute;top:35%;left:32%; }
 .river-label { position: absolute; color: rgba(183,216,196,.24); font: 550 7px/1 var(--font-geist-mono), monospace; letter-spacing: .2em; z-index: 1; }.river-label.east{right:12%;top:35%;transform:rotate(75deg)}.river-label.hudson{left:11%;top:43%;transform:rotate(78deg)}
 .map-line { position: absolute; height: 1px; z-index: 2; transform-origin: 0 0; background: var(--accent); opacity: .7; animation: drawLine .75s ease both; }
-.map-line.transit { height: 0; background: none; border-top: 1px dashed #c8a981; opacity: .65; }
+.map-line.car { height: 0; background: none; border-top: 1px dashed #c8a981; opacity: .65; }
 @keyframes drawLine { from { max-width: 0; opacity: 0; } to { max-width: 100%; } }
 .map-pin { position: absolute; z-index: 4; width: 20px; height: 20px; margin: -10px 0 0 -10px; border: 1px solid var(--accent); border-radius: 50%; background: #0c0d0c; padding: 0; cursor: pointer; transition: transform .2s ease, background .2s ease; }
 .map-pin > span { display: grid; place-items: center; width: 100%; height: 100%; color: #07100b; font-size: 9px; }
