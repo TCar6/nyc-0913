@@ -33,7 +33,7 @@ Use the `preview` query parameter to test date-aware states:
 - `?preview=2026-09-09` — Wednesday arrival
 - `?preview=2026-09-10` — Thursday / West Side
 - `?preview=2026-09-11` — Friday / downtown
-- `?preview=2026-09-12` — Saturday private + flex
+- `?preview=2026-09-12` — Saturday / New York Fashion Week
 - `?preview=2026-09-13` — Sunday departure
 - `?preview=2026-09-14` — post-trip state
 
@@ -44,19 +44,21 @@ Without the parameter, the app uses the current date in `America/New_York`.
 Trip content and configuration live in `src/data/trip.ts`.
 
 - Hotel: edit `tripConfig.hotel`.
-- Volunteer commitment: edit `tripConfig.volunteer` only after confirmed details are available.
+- Flights and booked airport cars: edit `tripConfig.flightToNYC`, `tripConfig.flightHome`, `tripConfig.arrivalCarService`, and `tripConfig.departureCarService`.
+- Wednesday appointment: edit `tripConfig.hairAppointment`.
+- New York Fashion Week: edit `tripConfig.nyfw`.
 - Da Andrea: edit `tripConfig.daAndreaReservation` after booking.
 - Trip dates: edit `startDate`, `endDate`, `dayDate`, and the day labels.
-- Saturday private hours: edit `tripConfig.saturdayPrivate`.
-- Departure: edit `tripConfig.departure`; null fields remain hidden.
 - Destinations and external links: edit the `places` array.
 - Checklist membership and ordering: edit `listPlaceIds`.
 
 Completion is stored only in the visitor’s browser under the `new-york-0913-experienced` local-storage key. The app has no analytics, telemetry, user accounts, location access, or data collection.
 
+FIELD NOTES derives its reveal directly from that same completion list. Reveal mapping lives in `src/data/fieldNotes.ts`; the immutable, same-origin source artwork is `public/nyc-field-notes-original.jpg`.
+
 ## PWA assets
 
-The manifest is `public/manifest.webmanifest`. App icons are `public/icon.png` and `public/apple-touch-icon.png`; the social preview is `public/og.png`. Replace those committed files directly when updating the artwork.
+The manifest is `public/manifest.webmanifest`. App icons are `public/icon.png` and `public/apple-touch-icon.png`; the social preview is `public/og.png`. The FIELD NOTES artwork is `public/nyc-field-notes-original.jpg` and is intentionally used without image processing or generated derivatives.
 
 `npm run build` discovers the generated Vite bundles and writes a content-versioned `dist/sw.js`. The worker precaches the application shell, serves cached shell files offline, checks navigations against the network first, and removes superseded app caches after a new version installs. Do not edit the generated worker directly.
 

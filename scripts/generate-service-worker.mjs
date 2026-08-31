@@ -8,6 +8,7 @@ const requiredShellFiles = [
   "manifest.webmanifest",
   "icon.png",
   "apple-touch-icon.png",
+  "nyc-field-notes-original.jpg",
 ];
 
 async function filesBelow(directory) {

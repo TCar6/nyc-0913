@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   DayKey,
   Place,
@@ -11,9 +11,15 @@ import {
   placesForDay,
   tripConfig,
 } from "./data/trip";
+import {
+  fieldNoteFor,
+  fieldNoteIds,
+  fieldNotesArtwork,
+} from "./data/fieldNotes";
 
 type View = "today" | "trip" | "map" | "list";
 type DateMode = "before" | DayKey | "after";
+type CompletionOverlay = { id: string; instance: number };
 
 const STORAGE_KEY = "new-york-0913-experienced";
 
@@ -85,6 +91,8 @@ export function FieldGuide() {
   const [tripDay, setTripDay] = useState<DayKey | null>(null);
   const [mapFilter, setMapFilter] = useState<"all" | DayKey>("all");
   const [nextOpen, setNextOpen] = useState(false);
+  const [fieldNotesOpen, setFieldNotesOpen] = useState(false);
+  const [completionOverlay, setCompletionOverlay] = useState<CompletionOverlay | null>(null);
   const { completed, toggle } = useCompletion();
 
   useEffect(() => {
@@ -107,6 +115,17 @@ export function FieldGuide() {
   const completedListCount = listPlaces.filter((place) => completed.includes(place.id)).length;
   const todayPlaces = mode === "thu" || mode === "fri" ? placesForDay(mode) : [];
   const nextPlace = todayPlaces.find((place) => !completed.includes(place.id));
+  const nyfwPlace = places.find((place) => place.id === "nyfw")!;
+
+  const handleToggle = (id: string) => {
+    const isCompleting = !completed.includes(id);
+    toggle(id);
+    if (isCompleting && fieldNoteIds.includes(id)) {
+      setSelectedPlace(null);
+      setFieldNotesOpen(false);
+      setCompletionOverlay({ id, instance: Date.now() });
+    }
+  };
 
   const openDay = (day: DayKey) => {
     setTripDay(day);
@@ -122,7 +141,7 @@ export function FieldGuide() {
           effectiveDate={effectiveDate}
           completed={completed}
           completedListCount={completedListCount}
-          onToggle={toggle}
+          onToggle={handleToggle}
           onPlace={setSelectedPlace}
           onOpenDay={openDay}
         />
@@ -134,7 +153,7 @@ export function FieldGuide() {
           expandedDay={tripDay}
           setExpandedDay={setTripDay}
           completed={completed}
-          onToggle={toggle}
+          onToggle={handleToggle}
           onPlace={setSelectedPlace}
         />
       );
@@ -154,8 +173,9 @@ export function FieldGuide() {
       <ListView
         places={listPlaces}
         completed={completed}
-        onToggle={toggle}
+        onToggle={handleToggle}
         onPlace={setSelectedPlace}
+        onFieldNotes={() => setFieldNotesOpen(true)}
       />
     );
   };
@@ -177,8 +197,9 @@ export function FieldGuide() {
             <div className="next-popover">
               {mode === "sat" ? (
                 <>
-                  <span className="eyebrow">PRIVATE PLANS</span>
-                  <strong>See you at 4.</strong>
+                  <span className="eyebrow">REQUIRED ARRIVAL · 10:00 AM</span>
+                  <strong>Fashion Life Tour</strong>
+                  <button onClick={() => setSelectedPlace(nyfwPlace)}>SHOW DETAILS <span>↗</span></button>
                 </>
               ) : nextPlace ? (
                 <>
@@ -226,8 +247,28 @@ export function FieldGuide() {
         <PlaceSheet
           place={selectedPlace}
           done={completed.includes(selectedPlace.id)}
-          onToggle={() => toggle(selectedPlace.id)}
+          onToggle={() => handleToggle(selectedPlace.id)}
           onClose={() => setSelectedPlace(null)}
+        />
+      )}
+
+      {fieldNotesOpen && (
+        <FieldNotesView
+          completed={completed}
+          onClose={() => setFieldNotesOpen(false)}
+        />
+      )}
+
+      {completionOverlay && (
+        <FieldNotesCompletionOverlay
+          key={completionOverlay.instance}
+          revealId={completionOverlay.id}
+          completed={completed}
+          onClose={() => setCompletionOverlay(null)}
+          onOpen={() => {
+            setCompletionOverlay(null);
+            setFieldNotesOpen(true);
+          }}
         />
       )}
     </div>
@@ -271,18 +312,30 @@ function TodayView({
   }
 
   if (mode === "wed") {
+    const hotel = places.find((place) => place.id === "chelsea")!;
+    const salon = places.find((place) => place.id === "lee-ren-ii")!;
     return (
       <section className="today arrival-mode">
-        <DayMasthead day="WEDNESDAY" date="09" kicker="ARRIVAL / CHELSEA" />
+        <DayMasthead day="WEDNESDAY" date="09" kicker="ARRIVAL / DREAM DOWNTOWN" />
         <div className="arrival-hero">
-          <span className="eyebrow">APPROX. 4:00 PM</span>
+          <span className="eyebrow">SOUTH CAROLINA → NEW YORK CITY</span>
           <h1>YOU<br />MADE IT.</h1>
-          <div className="arrival-sequence"><span>CHECK IN</span><i>↓</i><span>DROP THE BAGS</span><i>↓</i><span>GO OUTSIDE</span></div>
+          <div className="arrival-sequence">
+            <span><b>{tripConfig.flightToNYC.arrivalTime}</b> ARRIVE NYC</span>
+            <i>↓</i>
+            <span><b>BOOKED</b> PRIVATE CAR SERVICE</span>
+            <i>↓</i>
+            <button onClick={() => onPlace(hotel)}><b>{tripConfig.hotel.checkInTime}</b> DREAM DOWNTOWN <em>↗</em></button>
+            <i>↓</i>
+            <span><b>CAR SERVICE / UBER</b> TO BROOME ST</span>
+            <i>↓</i>
+            <button onClick={() => onPlace(salon)}><b>{tripConfig.hairAppointment.time}</b> LEE REN II · BLOWOUT <em>↗</em></button>
+          </div>
         </div>
         <div className="assignment">
-          <span>TONIGHT’S ASSIGNMENT</span>
+          <span>AFTER THE APPOINTMENT</span>
           <h2>Go outside.<br />You’re in New York.</h2>
-          <button onClick={() => onPlace(places.find((p) => p.id === "chelsea")!)}>EXPLORE CHELSEA <span>↗</span></button>
+          <button onClick={() => onPlace(hotel)}>DREAM DOWNTOWN · 355 W 18TH ST <span>↗</span></button>
         </div>
       </section>
     );
@@ -313,14 +366,13 @@ function TodayView({
     const stillOpen = places.filter((place) => stillOpenIds.includes(place.id) && !completed.includes(place.id));
     return (
       <section className="today saturday-mode">
-        <DayMasthead day="SATURDAY" date="12" kicker="PRIVATE + FLEX" />
-        <div className="private-block">
-          <span>09:00 → 16:00</span>
-          <div className="lock-mark" aria-hidden="true">⌁</div>
-          <h1>PRIVATE<br />PLANS</h1>
-          <p>New York will wait.</p>
-        </div>
-        <div className="flex-heading"><span>AFTER 4</span><h2>YOUR NEW YORK<br />STARTS AGAIN.</h2></div>
+        <DayMasthead day="SATURDAY" date="12" kicker="NEW YORK FASHION WEEK" />
+        <NyfwCard
+          done={completed.includes("nyfw")}
+          onOpen={() => onPlace(places.find((place) => place.id === "nyfw")!)}
+          onToggle={() => onToggle("nyfw")}
+        />
+        <div className="flex-heading"><span>AFTER THE SHOW</span><h2>LEAVE THE REST<br />OF THE DAY LOOSE.</h2></div>
         {stillOpen.length ? (
           <div className="still-open">
             <span className="eyebrow">STILL OPEN</span>
@@ -338,12 +390,17 @@ function TodayView({
   if (mode === "sun") {
     return (
       <section className="today sunday-mode">
-        <DayMasthead day="SUNDAY" date="13" kicker="DEPARTURE / 1:00 PM" />
+        <DayMasthead day="SUNDAY" date="13" kicker="DEPARTURE / 4:59 PM" />
         <div className="last-morning">
           <span className="eyebrow">LAST MORNING</span>
           <h1>No alarms<br />disguised as<br />tourism.</h1>
-          <ol><li><span>01</span>COFFEE / BREAKFAST</li><li><span>02</span>SHORT CHELSEA WANDER</li><li><span>03</span>RETURN · PACK · DEPART</li></ol>
-          <button>LEAVE FOR DEPARTURE <span>↗</span></button>
+          <ol>
+            <li><span>01</span>COFFEE / BREAKFAST</li>
+            <li><span>02</span>SHORT CHELSEA WANDER</li>
+            <li><span>03</span>RETURN TO DREAM · PACK</li>
+            <li><span>04</span>PRIVATE CAR SERVICE · BOOKED</li>
+          </ol>
+          <div className="departure-flight"><span>FLIGHT</span><strong>{tripConfig.flightHome.departureTime}</strong><p>NEW YORK CITY → SOUTH CAROLINA · ARRIVE {tripConfig.flightHome.arrivalTime}</p></div>
         </div>
       </section>
     );
@@ -370,7 +427,7 @@ function HeroIntro({ status }: { status: string }) {
       <h1>NEW<br />YORK</h1>
       <div className="hero-date"><span>SEP</span><strong>09—13</strong></div>
       <p>A field guide to your first New York.</p>
-      <div className="trip-facts"><span><b>4</b> NIGHTS</span><span><b>3½</b> ADVENTURE DAYS</span><span>CHELSEA BASE</span></div>
+      <div className="trip-facts"><span><b>4</b> NIGHTS</span><span><b>3½</b> ADVENTURE DAYS</span><span className="home-base">DREAM DOWNTOWN<br />355 W 18TH ST</span></div>
       <div className="countdown"><i /><span>{status}</span></div>
     </div>
   );
@@ -382,6 +439,31 @@ function DayMasthead({ day, date, kicker }: { day: string; date: string; kicker:
       <div><span className="eyebrow">{kicker}</span><h1>{day}</h1></div>
       <strong>{date}</strong>
     </div>
+  );
+}
+
+function NyfwCard({ done, onOpen, onToggle }: { done: boolean; onOpen: () => void; onToggle: () => void }) {
+  return (
+    <article className={`nyfw-card ${done ? "is-complete" : ""}`}>
+      <div className="nyfw-card-heading">
+        <span className="eyebrow">FASHION LIFE TOUR</span>
+        <h1>NEW YORK<br />FASHION WEEK</h1>
+        <p>YOU’RE WALKING IN THE SHOW.</p>
+      </div>
+      <div className="nyfw-times" aria-label="Fashion Life Tour schedule">
+        <div className="required"><span>REQUIRED ARRIVAL</span><strong>{tripConfig.nyfw.requiredArrival}</strong><p>HAIR + MAKEUP</p></div>
+        <div><span>SHOW</span><strong>{tripConfig.nyfw.showTime}</strong><p>FASHION LIFE TOUR</p></div>
+      </div>
+      <address><strong>{tripConfig.nyfw.venue}</strong>{tripConfig.nyfw.address}</address>
+      <div className="nyfw-route">
+        <div><span>PRIMARY · FROM DREAM DOWNTOWN</span><strong>WALK · ~ {tripConfig.nyfw.walkingTime}</strong></div>
+        <div><span>ALTERNATE</span><strong>CAR SERVICE / UBER · ~ {tripConfig.nyfw.carTime}</strong></div>
+      </div>
+      <div className="nyfw-actions">
+        <button onClick={onOpen}>EVENT DETAILS <span>↗</span></button>
+        <button className={done ? "done" : ""} onClick={onToggle}><span>{done ? "✓" : "○"}</span>{done ? "WALKED" : "MARK WALKED"}</button>
+      </div>
+    </article>
   );
 }
 
@@ -426,9 +508,9 @@ function DayTimeline({
             </button>
           </article>
           {day === "thu" && place.id === "high-line" && <RouteConnector label="WALK SOUTH" type="walk" />}
-          {day === "fri" && place.id === "nypl" && <RouteConnector label="MIDTOWN → DUMBO" type="car" />}
+          {day === "fri" && place.id === "nypl" && <RouteConnector label="NYPL → DUMBO" type="car" />}
           {day === "fri" && place.id === "brooklyn-bridge" && <RouteConnector label="BACK IN MANHATTAN" type="walk" />}
-          {day === "fri" && place.id === "eileens" && <RouteConnector label="NOLITA → CHELSEA" type="car" />}
+          {day === "fri" && place.id === "eileens" && <RouteConnector label="NOLITA / EILEEN’S → CHELSEA / DA ANDREA" type="car" />}
         </div>
       ))}
       {day === "thu" && <EndCard title="NO MORE ASSIGNMENTS." subtitle="Stay out. Or ignore this app." />}
@@ -475,9 +557,23 @@ function TripView({
                 <div className="chapter-body">
                   <blockquote>{day.theme}</blockquote>
                   {(day.key === "thu" || day.key === "fri") && <DayTimeline day={day.key} completed={completed} onToggle={onToggle} onPlace={onPlace} compact />}
-                  {day.key === "wed" && <MiniPlan lines={["4:00 PM · ARRIVE", "CHECK IN", "DROP THE BAGS", "GO OUTSIDE"]} closing="No major attraction. No invented reservation." />}
-                  {day.key === "sat" && <MiniPlan lines={["09:00 → 16:00", "PRIVATE PLANS", "AFTER 4 · FLEX MODE"]} closing="Unfinished wishlist items will surface automatically." />}
-                  {day.key === "sun" && <MiniPlan lines={["COFFEE / BREAKFAST", "SHORT CHELSEA WANDER", "PACK · DEPART BY 1"]} closing="No alarms disguised as tourism." />}
+                  {day.key === "wed" && <MiniPlan lines={[
+                    `${tripConfig.flightToNYC.departureTime} · DEPART SOUTH CAROLINA`,
+                    `${tripConfig.flightToNYC.arrivalTime} · ARRIVE NEW YORK CITY`,
+                    "PRIVATE CAR SERVICE · ALREADY ARRANGED",
+                    `${tripConfig.hotel.checkInTime} · DREAM DOWNTOWN CHECK-IN`,
+                    "CAR SERVICE / UBER · BROOME ST",
+                    `${tripConfig.hairAppointment.time} · LEE REN II · BLOWOUT`,
+                  ]} closing="After the appointment: go outside. You’re in New York." />}
+                  {day.key === "sat" && <NyfwCard done={completed.includes("nyfw")} onOpen={() => onPlace(places.find((place) => place.id === "nyfw")!)} onToggle={() => onToggle("nyfw")} />}
+                  {day.key === "sun" && <MiniPlan lines={[
+                    "COFFEE / BREAKFAST",
+                    "SHORT CHELSEA WANDER",
+                    "RETURN TO DREAM DOWNTOWN · PACK",
+                    "PRIVATE CAR SERVICE · ALREADY BOOKED",
+                    `${tripConfig.flightHome.departureTime} · NEW YORK CITY → SOUTH CAROLINA`,
+                    `${tripConfig.flightHome.arrivalTime} · ARRIVE SOUTH CAROLINA`,
+                  ]} closing="Airport and hotel departure time remain intentionally unspecified." />}
                 </div>
               )}
             </article>
@@ -550,8 +646,7 @@ function MapView({
             aria-label={`Open ${place.name}`}
           ><span>{completed.includes(place.id) ? "✓" : ""}</span><b>{place.shortName ?? place.name}</b></button>
         ))}
-        {filter === "sat" && <div className="map-empty"><strong>PRIVATE PLANS</strong><span>New York will wait.</span></div>}
-        {filter === "sun" && <div className="map-empty"><strong>LAST MORNING</strong><span>CHELSEA BASE → DEPARTURE</span></div>}
+        {filter === "sun" && <div className="map-empty"><strong>LAST MORNING</strong><span>DREAM DOWNTOWN → PRIVATE CAR → AIRPORT</span></div>}
       </div>
       <div className="map-legend"><span><i className="solid" /> WALKING ROUTE</span><span><i className="dashed" /> CAR SERVICE / UBER</span></div>
     </section>
@@ -563,11 +658,13 @@ function ListView({
   completed,
   onToggle,
   onPlace,
+  onFieldNotes,
 }: {
   places: Place[];
   completed: string[];
   onToggle: (id: string) => void;
   onPlace: (place: Place) => void;
+  onFieldNotes: () => void;
 }) {
   const done = places.filter((place) => completed.includes(place.id)).length;
   return (
@@ -577,6 +674,7 @@ function ListView({
         <h1><strong>{done}</strong> / {places.length}</h1>
         <p>EXPERIENCED</p>
         <div className="progress-track"><i style={{ width: `${(done / places.length) * 100}%` }} /></div>
+        <button className="field-notes-entry" onClick={onFieldNotes}><span>FIELD NOTES</span><i>THE CITY IS BEING DRAWN BY THE TRIP.</i><b>→</b></button>
       </div>
       <div className="experience-list">
         {places.map((place, index) => (
@@ -591,6 +689,166 @@ function ListView({
         ))}
       </div>
     </section>
+  );
+}
+
+function RevealShapes({ revealId }: { revealId: string }) {
+  const reveal = fieldNoteFor(revealId);
+  if (!reveal) return null;
+  return reveal.shapes.map((shape, index) => (
+    <ellipse
+      key={`${revealId}-${index}`}
+      cx={shape.cx}
+      cy={shape.cy}
+      rx={shape.rx}
+      ry={shape.ry}
+      transform={shape.rotate ? `rotate(${shape.rotate} ${shape.cx} ${shape.cy})` : undefined}
+      fill="white"
+    />
+  ));
+}
+
+function FieldNotesArtwork({ completed, newlyRevealedId }: { completed: string[]; newlyRevealedId?: string }) {
+  const svgId = useId().replace(/:/g, "");
+  const completedRevealIds = fieldNoteIds.filter((id) => completed.includes(id));
+  const isComplete = fieldNoteIds.every((id) => completed.includes(id));
+  const baseRevealIds = newlyRevealedId
+    ? completedRevealIds.filter((id) => id !== newlyRevealedId)
+    : completedRevealIds;
+  const baseIsComplete = isComplete && !newlyRevealedId;
+  const baseMaskId = `field-notes-base-${svgId}`;
+  const newMaskId = `field-notes-new-${svgId}`;
+  const blurId = `field-notes-blur-${svgId}`;
+
+  return (
+    <div className="field-notes-artwork" style={{ aspectRatio: `${fieldNotesArtwork.width} / ${fieldNotesArtwork.height}` }}>
+      <svg
+        viewBox={`0 0 ${fieldNotesArtwork.width} ${fieldNotesArtwork.height}`}
+        role="img"
+        aria-label={fieldNotesArtwork.alt}
+        preserveAspectRatio="xMidYMid meet"
+      >
+        <defs>
+          <filter id={blurId} x="-20%" y="-20%" width="140%" height="140%" colorInterpolationFilters="sRGB">
+            <feGaussianBlur stdDeviation="28" />
+          </filter>
+          <mask id={baseMaskId} maskUnits="userSpaceOnUse" x="0" y="0" width={fieldNotesArtwork.width} height={fieldNotesArtwork.height}>
+            <rect width={fieldNotesArtwork.width} height={fieldNotesArtwork.height} fill="black" />
+            <g filter={`url(#${blurId})`}>
+              {baseRevealIds.map((id) => <RevealShapes key={id} revealId={id} />)}
+            </g>
+          </mask>
+          {newlyRevealedId && (
+            <mask id={newMaskId} maskUnits="userSpaceOnUse" x="0" y="0" width={fieldNotesArtwork.width} height={fieldNotesArtwork.height}>
+              <rect width={fieldNotesArtwork.width} height={fieldNotesArtwork.height} fill="black" />
+              <g filter={`url(#${blurId})`}><RevealShapes revealId={newlyRevealedId} /></g>
+            </mask>
+          )}
+        </defs>
+        {baseIsComplete ? (
+          <image
+            className="field-notes-image"
+            href={fieldNotesArtwork.src}
+            width={fieldNotesArtwork.width}
+            height={fieldNotesArtwork.height}
+            preserveAspectRatio="xMidYMid meet"
+          />
+        ) : (
+          <image
+            className="field-notes-image"
+            href={fieldNotesArtwork.src}
+            width={fieldNotesArtwork.width}
+            height={fieldNotesArtwork.height}
+            preserveAspectRatio="xMidYMid meet"
+            mask={`url(#${baseMaskId})`}
+          />
+        )}
+        {newlyRevealedId && (
+          <image
+            className={isComplete ? "field-notes-image field-notes-final-reveal" : "field-notes-image field-notes-new-region"}
+            href={fieldNotesArtwork.src}
+            width={fieldNotesArtwork.width}
+            height={fieldNotesArtwork.height}
+            preserveAspectRatio="xMidYMid meet"
+            mask={isComplete ? undefined : `url(#${newMaskId})`}
+          />
+        )}
+      </svg>
+    </div>
+  );
+}
+
+function useDialogClose(onClose: () => void) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const close = (event: KeyboardEvent) => event.key === "Escape" && onClose();
+    document.addEventListener("keydown", close);
+    closeRef.current?.focus();
+    return () => {
+      document.removeEventListener("keydown", close);
+      previousFocus?.focus();
+    };
+  }, [onClose]);
+  return closeRef;
+}
+
+function FieldNotesView({ completed, onClose }: { completed: string[]; onClose: () => void }) {
+  const closeRef = useDialogClose(onClose);
+  const found = fieldNoteIds.filter((id) => completed.includes(id)).length;
+  const isComplete = found === fieldNoteIds.length;
+  return (
+    <div className="field-notes-backdrop" role="presentation" onMouseDown={(event) => event.currentTarget === event.target && onClose()}>
+      <section className="field-notes-view" role="dialog" aria-modal="true" aria-labelledby="field-notes-title">
+        <header>
+          <div><span className="eyebrow">FIELD NOTES</span><h1 id="field-notes-title">{isComplete ? "NEW YORK, FOUND." : "NEW YORK, DEVELOPING."}</h1></div>
+          <button ref={closeRef} className="field-notes-close" onClick={onClose} aria-label="Close Field Notes">×</button>
+        </header>
+        <FieldNotesArtwork completed={completed} />
+        <footer>
+          <strong>{isComplete ? "09.09 — 09.13" : `${found} ${found === 1 ? "PIECE" : "PIECES"} OF NEW YORK`}</strong>
+          <p>{isComplete ? "The city, exactly as you found it." : "The city is being drawn by the trip."}</p>
+        </footer>
+      </section>
+    </div>
+  );
+}
+
+function FieldNotesCompletionOverlay({
+  revealId,
+  completed,
+  onClose,
+  onOpen,
+}: {
+  revealId: string;
+  completed: string[];
+  onClose: () => void;
+  onOpen: () => void;
+}) {
+  const closeRef = useDialogClose(onClose);
+  const currentCompleted = completed.includes(revealId) ? completed : [...completed, revealId];
+  const found = fieldNoteIds.filter((id) => currentCompleted.includes(id)).length;
+  const isComplete = found === fieldNoteIds.length;
+  const reveal = fieldNoteFor(revealId);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(onClose, isComplete ? 11_000 : 7_000);
+    return () => window.clearTimeout(timeout);
+  }, [isComplete, onClose]);
+
+  return (
+    <div className={`field-notes-backdrop field-notes-completion ${isComplete ? "is-final" : ""}`} role="presentation">
+      <section className="field-notes-overlay" role="dialog" aria-modal="true" aria-labelledby="field-notes-overlay-title">
+        <header><span className="eyebrow">FIELD NOTES</span><button ref={closeRef} className="field-notes-close" onClick={onClose} aria-label="Dismiss Field Notes">×</button></header>
+        <button className="field-notes-artwork-button" onClick={onOpen} aria-label="Open full Field Notes">
+          <FieldNotesArtwork completed={currentCompleted} newlyRevealedId={revealId} />
+        </button>
+        <div className="field-notes-overlay-copy">
+          <h1 id="field-notes-overlay-title">{isComplete ? "NEW YORK, FOUND." : reveal?.copy ?? "One more piece of New York."}</h1>
+          <p>{isComplete ? "09.09 — 09.13" : `${found} ${found === 1 ? "PIECE" : "PIECES"} OF NEW YORK`}</p>
+        </div>
+      </section>
+    </div>
   );
 }
 
